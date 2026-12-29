@@ -86,7 +86,9 @@ class SecurityCenterConnector(BaseConnector):
             try:
                 if not float(parameter).is_integer():
                     return (
-                        action_result.set_status(phantom.APP_ERROR, TENABLE_ERR_INVALID_INT.format(msg="", param=key)),
+                        action_result.set_status(
+                            phantom.APP_ERROR, TENABLE_ERR_INVALID_INT.format(msg="", param=key)
+                        ),
                         None,
                     )
 
@@ -94,18 +96,26 @@ class SecurityCenterConnector(BaseConnector):
             except Exception as ex:
                 self._dump_error_log(ex)
                 return (
-                    action_result.set_status(phantom.APP_ERROR, TENABLE_ERR_INVALID_INT.format(msg="", param=key)),
+                    action_result.set_status(
+                        phantom.APP_ERROR, TENABLE_ERR_INVALID_INT.format(msg="", param=key)
+                    ),
                     None,
                 )
 
             if parameter < 0:
                 return (
-                    action_result.set_status(phantom.APP_ERROR, TENABLE_ERR_INVALID_INT.format(msg="non-negative", param=key)),
+                    action_result.set_status(
+                        phantom.APP_ERROR,
+                        TENABLE_ERR_INVALID_INT.format(msg="non-negative", param=key),
+                    ),
                     None,
                 )
             if not allow_zero and parameter == 0:
                 return (
-                    action_result.set_status(phantom.APP_ERROR, TENABLE_ERR_INVALID_INT.format(msg="non-zero positive", param=key)),
+                    action_result.set_status(
+                        phantom.APP_ERROR,
+                        TENABLE_ERR_INVALID_INT.format(msg="non-zero positive", param=key),
+                    ),
                     None,
                 )
 
@@ -125,7 +135,9 @@ class SecurityCenterConnector(BaseConnector):
         Returns True if all comma-separated hostnames in the string are valid hostname.
         Returns False if any hostname is invalid.
         """
-        hostnames = [hostname.strip() for hostname in hostname_list_str.split(",") if hostname.strip()]
+        hostnames = [
+            hostname.strip() for hostname in hostname_list_str.split(",") if hostname.strip()
+        ]
 
         return bool(hostnames) and all(ph_utils.is_hostname(hostname) for hostname in hostnames)
 
@@ -136,7 +148,10 @@ class SecurityCenterConnector(BaseConnector):
         error_msg = None
         for retry in range(1, self._retry_count + 1):
             self._session = requests.Session()  # nosemgrep
-            self._session.headers = {"Content-type": "application/json", "accept": "application/json"}
+            self._session.headers = {
+                "Content-type": "application/json",
+                "accept": "application/json",
+            }
             auth_data = {"username": config["username"], "password": config["password"]}
 
             if retry > 1:
@@ -146,7 +161,12 @@ class SecurityCenterConnector(BaseConnector):
 
             self.save_progress(f"Getting token for session...; try #{retry}")
             try:
-                r = self._session.post("{}{}".format(self._rest_url, "/rest/token"), json=auth_data, verify=self._verify, timeout=30)
+                r = self._session.post(
+                    "{}{}".format(self._rest_url, "/rest/token"),
+                    json=auth_data,
+                    verify=self._verify,
+                    timeout=30,
+                )
                 self.save_progress("Request Completed")
 
             except requests.exceptions.InvalidSchema:
@@ -157,7 +177,9 @@ class SecurityCenterConnector(BaseConnector):
                 return self.set_status(phantom.APP_ERROR, error_msg)
             except Exception as e:
                 self.save_progress("Request Exception")
-                error_msg = f"Error: connection error with server; {self._get_error_msg_from_exception(e)}"
+                error_msg = (
+                    f"Error: connection error with server; {self._get_error_msg_from_exception(e)}"
+                )
                 self.save_progress(error_msg)
                 continue
 
@@ -206,7 +228,9 @@ class SecurityCenterConnector(BaseConnector):
             )
             self.save_progress(error_msg)
 
-        return self.set_status(phantom.APP_ERROR, f"Error: Exceeded number of retries to get token; {error_msg}")
+        return self.set_status(
+            phantom.APP_ERROR, f"Error: Exceeded number of retries to get token; {error_msg}"
+        )
 
     def _init_api_key_session(self, access_key, secret_key):
         self._session = requests.Session()  # nosemgrep
@@ -228,11 +252,15 @@ class SecurityCenterConnector(BaseConnector):
         self._verify = config["verify_server_cert"]
         self._rest_url = config["base_url"].rstrip("/")
 
-        ret_val, self._retry_count = self._validate_integer(self, config.get("retry_count", 5), "Maximum attempts")
+        ret_val, self._retry_count = self._validate_integer(
+            self, config.get("retry_count", 5), "Maximum attempts"
+        )
         if phantom.is_fail(ret_val):
             return self.get_status()
 
-        ret_val, self._retry_wait = self._validate_integer(self, config.get("retry_wait", 30), "Delay")
+        ret_val, self._retry_wait = self._validate_integer(
+            self, config.get("retry_wait", 30), "Delay"
+        )
         if phantom.is_fail(ret_val):
             return self.get_status()
 
@@ -287,7 +315,9 @@ class SecurityCenterConnector(BaseConnector):
             resp_json = r.json()
         except Exception as e:
             error_msg = self._get_error_msg_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, "Unable to parse response as JSON", error_msg), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Unable to parse response as JSON", error_msg
+            ), None
 
         if 200 <= r.status_code < 205:
             return phantom.APP_SUCCESS, resp_json
@@ -330,18 +360,24 @@ class SecurityCenterConnector(BaseConnector):
 
         return action_result.set_status(phantom.APP_ERROR, message), None
 
-    def _make_rest_call(self, endpoint, action_result, params={}, json={}, method="get", retry=True):
+    def _make_rest_call(
+        self, endpoint, action_result, params={}, json={}, method="get", retry=True
+    ):
         url = f"{self._rest_url}/rest{endpoint}"
 
         try:
             request_func = getattr(self._session, method)
         except AttributeError:
             # Set the action_result status to error, the handler function will most probably return as is
-            return action_result.set_status(phantom.APP_ERROR, f"Unsupported method: {method}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Unsupported method: {method}"
+            ), None
         except Exception as e:
             # Set the action_result status to error, the handler function will most probably return as is
             error_msg = self._get_error_msg_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Handled exception: {error_msg}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Handled exception: {error_msg}"
+            ), None
 
         error_msg = None
         attempts = self._retry_count if retry else 1
@@ -354,18 +390,24 @@ class SecurityCenterConnector(BaseConnector):
             self.save_progress(f"Making REST call...; try #{attempt}")
             r = None
             try:
-                r = request_func(url, params=params, json=json, verify=self._verify, timeout=30)  # nosemgrep
+                r = request_func(
+                    url, params=params, json=json, verify=self._verify, timeout=30
+                )  # nosemgrep
                 self.save_progress("Request Completed")
 
             except requests.exceptions.InvalidSchema:
-                error_msg = f"Error Connecting to server. No Connection adapter were found for {url}"
+                error_msg = (
+                    f"Error Connecting to server. No Connection adapter were found for {url}"
+                )
                 return action_result.set_status(phantom.APP_ERROR, error_msg)
             except requests.exceptions.InvalidURL:
                 error_msg = f"Error connecting to server. Invalid url {url}"
                 return action_result.set_status(phantom.APP_ERROR, error_msg)
             except Exception as e:
                 self.save_progress("Request Exception")
-                error_msg = f"Error: connection error with server; {self._get_error_msg_from_exception(e)}"
+                error_msg = (
+                    f"Error: connection error with server; {self._get_error_msg_from_exception(e)}"
+                )
                 self.save_progress(error_msg)
                 continue
 
@@ -398,7 +440,9 @@ class SecurityCenterConnector(BaseConnector):
             return self._process_response(r, action_result)
 
         self.save_progress(f"Error: Failed to make REST call; {error_msg}")
-        return action_result.set_status(phantom.APP_ERROR, f"REST API to server failed: {error_msg}"), None
+        return action_result.set_status(
+            phantom.APP_ERROR, f"REST API to server failed: {error_msg}"
+        ), None
 
     def load_dirty_json(self, dirty_json):
         import re
@@ -421,7 +465,9 @@ class SecurityCenterConnector(BaseConnector):
             self.append_to_message("Test connectivity failed")
             return self.get_status()
         else:
-            return self.set_status_save_progress(phantom.APP_SUCCESS, "Connectivity to Tenable.sc was successful.")
+            return self.set_status_save_progress(
+                phantom.APP_SUCCESS, "Connectivity to Tenable.sc was successful."
+            )
 
     def _scan_endpoint(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
@@ -438,26 +484,37 @@ class SecurityCenterConnector(BaseConnector):
         ip_hostname = ip_hostname.replace("https://", "")
         ip_hostname = ip_hostname.replace("http://", "")
 
-        ret_val, scan_policy_id = self._validate_integer(action_result, param[SCAN_POLICY], "Scan policy ID")
+        ret_val, scan_policy_id = self._validate_integer(
+            action_result, param[SCAN_POLICY], "Scan policy ID"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
-        ret_val, scan_repository_id = self._validate_integer(action_result, param.get(REPOSITORY_ID, 1), "respository_id")
+        ret_val, scan_repository_id = self._validate_integer(
+            action_result, param.get(REPOSITORY_ID, 1), "respository_id"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         if len(str(scan_policy_id)) > 10:
-            return action_result.set_status(phantom.APP_ERROR, "Invalid Scan policy ID. Please run 'list policies' to get policy IDs.")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Invalid Scan policy ID. Please run 'list policies' to get policy IDs.",
+            )
 
         # Validate credential ID if one supplied
         credential_id = param.get(CREDENTIAL_ID)
         if credential_id:
-            ret_val, credential_id = self._validate_integer(action_result, param.get(CREDENTIAL_ID, 1), "credential_id")
+            ret_val, credential_id = self._validate_integer(
+                action_result, param.get(CREDENTIAL_ID, 1), "credential_id"
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
         report_id = param.get(REPORT_ID)
         if report_id:
-            ret_val, report_id = self._validate_integer(action_result, param.get(REPORT_ID, 1), "report_id")
+            ret_val, report_id = self._validate_integer(
+                action_result, param.get(REPORT_ID, 1), "report_id"
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
@@ -487,7 +544,9 @@ class SecurityCenterConnector(BaseConnector):
         if report_id:
             scan_data["reports"].append({"id": report_id, "reportSource": report_source})
 
-        ret_val, resp_json = self._make_rest_call("/scan", action_result, json=scan_data, method="post", retry=False)
+        ret_val, resp_json = self._make_rest_call(
+            "/scan", action_result, json=scan_data, method="post", retry=False
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -501,13 +560,21 @@ class SecurityCenterConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         list_vuln_host = param.get(IP_HOSTNAME)
-        if list_vuln_host and not ph_utils.is_ip(list_vuln_host) and not ph_utils.is_hostname(list_vuln_host):
-            return action_result.set_status(phantom.APP_ERROR, "Invalid IP or Hostname supplied to list vulnerabilities")
+        if (
+            list_vuln_host
+            and not ph_utils.is_ip(list_vuln_host)
+            and not ph_utils.is_hostname(list_vuln_host)
+        ):
+            return action_result.set_status(
+                phantom.APP_ERROR, "Invalid IP or Hostname supplied to list vulnerabilities"
+            )
 
         cve_id = param.get("cve_id")
 
         if not cve_id and not list_vuln_host:
-            return action_result.set_status(phantom.APP_ERROR, "Please provide either IP address/Hostname or CVE ID")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please provide either IP address/Hostname or CVE ID"
+            )
 
         filters = list()
         if list_vuln_host:
@@ -575,7 +642,9 @@ class SecurityCenterConnector(BaseConnector):
         total_records = None
         pages = 0
         while True:
-            ret_val, resp_json = self._make_rest_call("/analysis", action_result, json=query_string, method="post")
+            ret_val, resp_json = self._make_rest_call(
+                "/analysis", action_result, json=query_string, method="post"
+            )
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -678,14 +747,20 @@ class SecurityCenterConnector(BaseConnector):
         try:
             update_fields = self.load_dirty_json(param["update_fields"])
             if not isinstance(update_fields, dict):
-                return action_result.set_status(phantom.APP_ERROR, TENABLE_ERR_INVALID_JSON.format(param="update_fields"))
+                return action_result.set_status(
+                    phantom.APP_ERROR, TENABLE_ERR_INVALID_JSON.format(param="update_fields")
+                )
         except Exception as ex:
             self._dump_error_log(ex)
-            return action_result.set_status(phantom.APP_ERROR, TENABLE_ERR_INVALID_JSON.format(param="update_fields"))
+            return action_result.set_status(
+                phantom.APP_ERROR, TENABLE_ERR_INVALID_JSON.format(param="update_fields")
+            )
 
         endpoint = "/asset"
 
-        ret_val, resp_json = self._make_rest_call(endpoint, action_result, params={"fields": "id,name"})
+        ret_val, resp_json = self._make_rest_call(
+            endpoint, action_result, params={"fields": "id,name"}
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -695,13 +770,18 @@ class SecurityCenterConnector(BaseConnector):
             if sc_asset["name"] == asset_name
         }
         if len(asset_ids) > 1:
-            return action_result.set_status(phantom.APP_ERROR, f'Multiple assets named "{asset_name}" found; refusing an ambiguous update.')
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f'Multiple assets named "{asset_name}" found; refusing an ambiguous update.',
+            )
 
         if asset_ids:
             self.save_progress("Asset found, attempting to update it.")
             endpoint = f"{endpoint}/{asset_ids.pop()}"
 
-            ret_val, resp_json = self._make_rest_call(endpoint, action_result, json=update_fields, method="patch", retry=False)
+            ret_val, resp_json = self._make_rest_call(
+                endpoint, action_result, json=update_fields, method="patch", retry=False
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
@@ -716,7 +796,9 @@ class SecurityCenterConnector(BaseConnector):
         if "name" not in update_fields:
             update_fields["name"] = asset_name
 
-        ret_val, resp_json = self._make_rest_call(endpoint, action_result, json=update_fields, method="post", retry=False)
+        ret_val, resp_json = self._make_rest_call(
+            endpoint, action_result, json=update_fields, method="post", retry=False
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -734,26 +816,41 @@ class SecurityCenterConnector(BaseConnector):
         try:
             update_fields = self.load_dirty_json(param["update_fields"])
             if not isinstance(update_fields, dict):
-                return action_result.set_status(phantom.APP_ERROR, TENABLE_ERR_INVALID_JSON.format(param="update_fields"))
+                return action_result.set_status(
+                    phantom.APP_ERROR, TENABLE_ERR_INVALID_JSON.format(param="update_fields")
+                )
         except Exception as ex:
             self._dump_error_log(ex)
-            return action_result.set_status(phantom.APP_ERROR, TENABLE_ERR_INVALID_JSON.format(param="update_fields"))
+            return action_result.set_status(
+                phantom.APP_ERROR, TENABLE_ERR_INVALID_JSON.format(param="update_fields")
+            )
 
         endpoint = "/group"
 
-        ret_val, resp_json = self._make_rest_call(endpoint, action_result, params={"fields": "id,name"})
+        ret_val, resp_json = self._make_rest_call(
+            endpoint, action_result, params={"fields": "id,name"}
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        group_ids = {str(sc_group["id"]) for sc_group in resp_json["response"] if sc_group["name"] == group_name}
+        group_ids = {
+            str(sc_group["id"])
+            for sc_group in resp_json["response"]
+            if sc_group["name"] == group_name
+        }
         if len(group_ids) > 1:
-            return action_result.set_status(phantom.APP_ERROR, f'Multiple groups named "{group_name}" found; refusing an ambiguous update.')
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f'Multiple groups named "{group_name}" found; refusing an ambiguous update.',
+            )
 
         if group_ids:
             self.save_progress("Group found, attempting to update it.")
             endpoint = f"{endpoint}/{group_ids.pop()}"
 
-            ret_val, resp_json = self._make_rest_call(endpoint, action_result, json=update_fields, method="patch", retry=False)
+            ret_val, resp_json = self._make_rest_call(
+                endpoint, action_result, json=update_fields, method="patch", retry=False
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
@@ -775,7 +872,9 @@ class SecurityCenterConnector(BaseConnector):
         for credential in resp_json["response"].get("usable", []):
             action_result.add_data(credential)
 
-        action_result.update_summary({"total_credentials": len(resp_json["response"].get("usable"))})
+        action_result.update_summary(
+            {"total_credentials": len(resp_json["response"].get("usable"))}
+        )
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -784,19 +883,27 @@ class SecurityCenterConnector(BaseConnector):
 
         earliest_time = param.get(EARLIEST_TIME)
         if earliest_time:
-            ret_val, earliest_time = self._validate_integer(action_result, param.get(EARLIEST_TIME, 1), "earliest_time")
+            ret_val, earliest_time = self._validate_integer(
+                action_result, param.get(EARLIEST_TIME, 1), "earliest_time"
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
             earliest_time = time.time() - (earliest_time * 60)
 
         latest_time = param.get(LATEST_TIME)
         if latest_time:
-            ret_val, latest_time = self._validate_integer(action_result, param.get(LATEST_TIME, 1), "latest_time")
+            ret_val, latest_time = self._validate_integer(
+                action_result, param.get(LATEST_TIME, 1), "latest_time"
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
             latest_time = time.time() - (latest_time * 60)
 
-        params = {"startTime": earliest_time, "endTime": latest_time, "fields": "name,description,status,startTime,finishTime"}
+        params = {
+            "startTime": earliest_time,
+            "endTime": latest_time,
+            "fields": "name,description,status,startTime,finishTime",
+        }
 
         ret_val, resp_json = self._make_rest_call("/scanResult", action_result, params=params)
         if phantom.is_fail(ret_val):
