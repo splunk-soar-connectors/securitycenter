@@ -665,7 +665,7 @@ class SecurityCenterConnector(BaseConnector):
 
             pages += 1
 
-            if PAGE_SIZE > len(results):
+            if len(results) < PAGE_SIZE:
                 break
 
             if total_records is not None and query_string["query"]["endOffset"] >= total_records:
