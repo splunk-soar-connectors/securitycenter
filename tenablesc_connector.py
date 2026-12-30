@@ -26,7 +26,7 @@ from bs4 import BeautifulSoup
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from tenablesc_consts import *
+import tenablesc_consts as consts
 
 
 class SecurityCenterConnector(BaseConnector):
@@ -61,8 +61,8 @@ class SecurityCenterConnector(BaseConnector):
         :return: error message
         """
 
-        error_code = TENABLE_ERR_CODE_UNAVAILABLE
-        error_msg = TENABLE_ERR_MSG_UNAVAILABLE
+        error_code = consts.TENABLE_ERR_CODE_UNAVAILABLE
+        error_msg = consts.TENABLE_ERR_MSG_UNAVAILABLE
 
         try:
             if hasattr(e, "args"):
@@ -87,7 +87,8 @@ class SecurityCenterConnector(BaseConnector):
                 if not float(parameter).is_integer():
                     return (
                         action_result.set_status(
-                            phantom.APP_ERROR, TENABLE_ERR_INVALID_INT.format(msg="", param=key)
+                            phantom.APP_ERROR,
+                            consts.TENABLE_ERR_INVALID_INT.format(msg="", param=key),
                         ),
                         None,
                     )
@@ -97,7 +98,7 @@ class SecurityCenterConnector(BaseConnector):
                 self._dump_error_log(ex)
                 return (
                     action_result.set_status(
-                        phantom.APP_ERROR, TENABLE_ERR_INVALID_INT.format(msg="", param=key)
+                        phantom.APP_ERROR, consts.TENABLE_ERR_INVALID_INT.format(msg="", param=key)
                     ),
                     None,
                 )
@@ -106,7 +107,7 @@ class SecurityCenterConnector(BaseConnector):
                 return (
                     action_result.set_status(
                         phantom.APP_ERROR,
-                        TENABLE_ERR_INVALID_INT.format(msg="non-negative", param=key),
+                        consts.TENABLE_ERR_INVALID_INT.format(msg="non-negative", param=key),
                     ),
                     None,
                 )
@@ -114,7 +115,7 @@ class SecurityCenterConnector(BaseConnector):
                 return (
                     action_result.set_status(
                         phantom.APP_ERROR,
-                        TENABLE_ERR_INVALID_INT.format(msg="non-zero positive", param=key),
+                        consts.TENABLE_ERR_INVALID_INT.format(msg="non-zero positive", param=key),
                     ),
                     None,
                 )
@@ -264,8 +265,8 @@ class SecurityCenterConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return self.get_status()
 
-        access_key = config.get(ACCESS_KEY)
-        secret_key = config.get(SECRET_KEY)
+        access_key = config.get(consts.ACCESS_KEY)
+        secret_key = config.get(consts.SECRET_KEY)
         username = config.get("username")
         password = config.get("password")
 
@@ -278,7 +279,7 @@ class SecurityCenterConnector(BaseConnector):
                 self.save_progress(self.get_status_message())
                 return self.set_status(phantom.APP_ERROR, "Returning error in initialize")
         else:
-            return self.set_status(phantom.APP_ERROR, TENABLE_ERR_MISSING_CREDENTIALS)
+            return self.set_status(phantom.APP_ERROR, consts.TENABLE_ERR_MISSING_CREDENTIALS)
 
         return phantom.APP_SUCCESS
 
@@ -472,10 +473,10 @@ class SecurityCenterConnector(BaseConnector):
     def _scan_endpoint(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        scan_name = param.get(SCAN_NAME)
+        scan_name = param.get(consts.SCAN_NAME)
 
         # target to scan
-        ip_hostname = param[IP_HOSTNAME]
+        ip_hostname = param[consts.IP_HOSTNAME]
 
         # Clean up ip hostname
         ip_hostname = [x.strip() for x in ip_hostname.split(",")]
@@ -485,12 +486,12 @@ class SecurityCenterConnector(BaseConnector):
         ip_hostname = ip_hostname.replace("http://", "")
 
         ret_val, scan_policy_id = self._validate_integer(
-            action_result, param[SCAN_POLICY], "Scan policy ID"
+            action_result, param[consts.SCAN_POLICY], "Scan policy ID"
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
         ret_val, scan_repository_id = self._validate_integer(
-            action_result, param.get(REPOSITORY_ID, 1), "respository_id"
+            action_result, param.get(consts.REPOSITORY_ID, 1), "respository_id"
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -502,27 +503,27 @@ class SecurityCenterConnector(BaseConnector):
             )
 
         # Validate credential ID if one supplied
-        credential_id = param.get(CREDENTIAL_ID)
+        credential_id = param.get(consts.CREDENTIAL_ID)
         if credential_id:
             ret_val, credential_id = self._validate_integer(
-                action_result, param.get(CREDENTIAL_ID, 1), "credential_id"
+                action_result, param.get(consts.CREDENTIAL_ID, 1), "credential_id"
             )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
-        report_id = param.get(REPORT_ID)
+        report_id = param.get(consts.REPORT_ID)
         if report_id:
             ret_val, report_id = self._validate_integer(
-                action_result, param.get(REPORT_ID, 1), "report_id"
+                action_result, param.get(consts.REPORT_ID, 1), "report_id"
             )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
-        report_source = param.get(REPORT_SOURCE, "cumulative")
+        report_source = param.get(consts.REPORT_SOURCE, "cumulative")
 
         # Calculate scan start time with a defined delay
-        scan_start = datetime.datetime.utcnow() + datetime.timedelta(minutes=SCAN_DELAY)
-        scan_start = scan_start.strftime(DATETIME_FORMAT)
+        scan_start = datetime.datetime.utcnow() + datetime.timedelta(minutes=consts.SCAN_DELAY)
+        scan_start = scan_start.strftime(consts.DATETIME_FORMAT)
         # can probably remove some of these options
         scan_data = {
             "name": scan_name,
@@ -559,7 +560,7 @@ class SecurityCenterConnector(BaseConnector):
     def _list_vulnerabilities(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        list_vuln_host = param.get(IP_HOSTNAME)
+        list_vuln_host = param.get(consts.IP_HOSTNAME)
         if (
             list_vuln_host
             and not ph_utils.is_ip(list_vuln_host)
@@ -625,7 +626,7 @@ class SecurityCenterConnector(BaseConnector):
                 "tool": "sumid",
                 "sourceType": "cumulative",
                 "startOffset": 0,
-                "endOffset": PAGE_SIZE,
+                "endOffset": consts.PAGE_SIZE,
                 "filters": filters,
                 "sortColumn": "severity",
                 "sortDirection": "desc",
@@ -665,20 +666,20 @@ class SecurityCenterConnector(BaseConnector):
 
             pages += 1
 
-            if len(results) < PAGE_SIZE:
+            if len(results) < consts.PAGE_SIZE:
                 break
 
             if total_records is not None and query_string["query"]["endOffset"] >= total_records:
                 break
 
-            if pages >= MAX_ANALYSIS_PAGES:
+            if pages >= consts.MAX_ANALYSIS_PAGES:
                 return action_result.set_status(
                     phantom.APP_ERROR,
-                    f"Server returned more than {MAX_ANALYSIS_PAGES} result pages; aborting to avoid unbounded pagination",
+                    f"Server returned more than {consts.MAX_ANALYSIS_PAGES} result pages; aborting to avoid unbounded pagination",
                 )
 
-            query_string["query"]["startOffset"] += PAGE_SIZE
-            query_string["query"]["endOffset"] += PAGE_SIZE
+            query_string["query"]["startOffset"] += consts.PAGE_SIZE
+            query_string["query"]["endOffset"] += consts.PAGE_SIZE
 
         final_data["returnedRecords"] = len(final_data.get("results", []))
         final_data["endOffset"] = query_string["query"]["endOffset"]
@@ -748,12 +749,12 @@ class SecurityCenterConnector(BaseConnector):
             update_fields = self.load_dirty_json(param["update_fields"])
             if not isinstance(update_fields, dict):
                 return action_result.set_status(
-                    phantom.APP_ERROR, TENABLE_ERR_INVALID_JSON.format(param="update_fields")
+                    phantom.APP_ERROR, consts.TENABLE_ERR_INVALID_JSON.format(param="update_fields")
                 )
         except Exception as ex:
             self._dump_error_log(ex)
             return action_result.set_status(
-                phantom.APP_ERROR, TENABLE_ERR_INVALID_JSON.format(param="update_fields")
+                phantom.APP_ERROR, consts.TENABLE_ERR_INVALID_JSON.format(param="update_fields")
             )
 
         endpoint = "/asset"
@@ -817,12 +818,12 @@ class SecurityCenterConnector(BaseConnector):
             update_fields = self.load_dirty_json(param["update_fields"])
             if not isinstance(update_fields, dict):
                 return action_result.set_status(
-                    phantom.APP_ERROR, TENABLE_ERR_INVALID_JSON.format(param="update_fields")
+                    phantom.APP_ERROR, consts.TENABLE_ERR_INVALID_JSON.format(param="update_fields")
                 )
         except Exception as ex:
             self._dump_error_log(ex)
             return action_result.set_status(
-                phantom.APP_ERROR, TENABLE_ERR_INVALID_JSON.format(param="update_fields")
+                phantom.APP_ERROR, consts.TENABLE_ERR_INVALID_JSON.format(param="update_fields")
             )
 
         endpoint = "/group"
@@ -881,19 +882,19 @@ class SecurityCenterConnector(BaseConnector):
     def _list_scans(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        earliest_time = param.get(EARLIEST_TIME)
+        earliest_time = param.get(consts.EARLIEST_TIME)
         if earliest_time:
             ret_val, earliest_time = self._validate_integer(
-                action_result, param.get(EARLIEST_TIME, 1), "earliest_time"
+                action_result, param.get(consts.EARLIEST_TIME, 1), "earliest_time"
             )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
             earliest_time = time.time() - (earliest_time * 60)
 
-        latest_time = param.get(LATEST_TIME)
+        latest_time = param.get(consts.LATEST_TIME)
         if latest_time:
             ret_val, latest_time = self._validate_integer(
-                action_result, param.get(LATEST_TIME, 1), "latest_time"
+                action_result, param.get(consts.LATEST_TIME, 1), "latest_time"
             )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -919,7 +920,7 @@ class SecurityCenterConnector(BaseConnector):
     def _scan_information(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        ret_val, scan_id = self._validate_integer(action_result, param[SCAN_ID], "Scan ID")
+        ret_val, scan_id = self._validate_integer(action_result, param[consts.SCAN_ID], "Scan ID")
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
