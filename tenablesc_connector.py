@@ -1,4 +1,4 @@
-# File: tenablesc_connector.py
+# This source file is tenablesc_connector.py.
 #
 # Copyright (c) 2017-2026 Splunk Inc.
 #
@@ -192,7 +192,6 @@ class SecurityCenterConnector(BaseConnector):
             rjson = {}
             try:
                 rjson = r.json()
-                # print(json.dumps(rjson, indent=4))
 
             except Exception as e:
                 error_msg = self._get_error_msg_from_exception(e)
@@ -352,7 +351,6 @@ class SecurityCenterConnector(BaseConnector):
 
         # it's not an html or json, handle if it is a successful empty response
         # if (200 <= r.status_code < 205) and (not r.text):
-        #   return self._process_empty_reponse(r, action_result)
 
         # everything else is actually an error at this point
         message = "Can't process response from server. Status Code: {} Data from server: {}".format(

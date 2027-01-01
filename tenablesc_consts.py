@@ -1,4 +1,4 @@
-# File: tenablesc_consts.py
+# This source file is tenablesc_consts.py.
 #
 # Copyright (c) 2017-2026 Splunk Inc.
 #
